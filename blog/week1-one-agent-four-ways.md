@@ -2,7 +2,7 @@
 
 *December 11, 2026*
 
-I build agents using managed platforms. They work, but a lot of the plumbing is hidden from me. So over the holidays I'm learning agents from the bottom up, in the open, using public clinical trial data. Week 1 had one rule: build each piece by hand first, then rebuild it with a library and see what the library is doing for me.
+I build agents at work on managed platforms. They work, but a lot of the plumbing is hidden from me. So over the holidays I'm learning agents from the bottom up, in the open, using public clinical trial data. Week 1 had one rule: build each piece by hand first, then rebuild it with a library and see what the library is doing for me.
 
 All the code is in [trial-agents-lab](https://github.com/bshyammm/trial-agents-lab) under week1-agent-loop and evals.
 
@@ -37,6 +37,17 @@ With `@beta_tool`, the SDK builds the tool's schema from my type hints and docst
 ## Build 4: LangGraph
 
 LangGraph draws the same loop as a graph:
+
+```mermaid
+flowchart TD
+    START([START]) --> agent["agent: calls Claude"]
+    agent --> check{"tools_condition: any tool calls?"}
+    check -- yes --> tools["tools: runs the tools"]
+    tools -- results back --> agent
+    check -- no --> END([END])
+```
+
+Each piece maps back to my loop:
 
 | My loop | LangGraph |
 |---|---|
