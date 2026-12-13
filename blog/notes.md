@@ -67,3 +67,24 @@ sequenceDiagram
 ```
 
 TODO blog: use this diagram + the three-players visual in the Week 2 post.
+
+### Week 2, session 2 (Dec 12 evening)
+
+**Quiz takeaways**
+- Startup order: `initialize` (handshake: protocol version, capabilities, serverInfo) -> `notifications/initialized` -> `tools/list` (the menu: name, description, inputSchema) -> `tools/call` (the orders, only when Claude picks a tool). Tool definitions come from tools/list, never initialize.
+- Adding a new server (e.g. a teammate's PubMed server): only the client's config changes (one launch command). Client code, loop and my own server stay the same.
+- Multi-server hosts: call tools/list on each server, merge the lists for the model, remember which server owns which tool so each tools/call goes to the right one. Same tool name on two servers = clash, so hosts prefix (`pubmed__search`).
+- SDK schema source: the function signature. `str` -> string, `Literal[...]` -> enum, no default -> required, docstring -> descriptions. A sloppy type hint is a sloppy schema for every client.
+
+**LangGraph + MCP**
+- `langchain-mcp-adapters` (MultiServerMCPClient) is the official route, but 0.3.2 needs `mcp<2` and my server uses mcp 2.x. Same venv can't hold both.
+- Built the adapter by hand instead (`loop_langgraph_mcp.py`, ~15 lines): tools/list -> wrap each tool as `StructuredTool` (args_schema = inputSchema, its function sends tools/call). `isError` -> `ToolException` with `handle_tool_error=True`, so the error goes back to Claude instead of crashing.
+- ToolNode thinks it's calling a Python function. Really: one JSON-RPC line over stdin, the server makes the HTTP call to ClinicalTrials.gov, one line comes back. LangGraph never sees the API.
+- Later: switch to the library once it supports mcp 2, or in a separate venv.
+
+**Claude Desktop (third client, set up next time)**
+- Config: `~/Library/Application Support/Claude/claude_desktop_config.json`, `mcpServers.trials` with full paths to `.venv/bin/python` and the server file.
+- Logs: `~/Library/Logs/Claude/mcp-server-trials.log`.
+- Open question: why full paths and the venv python?
+
+**Scoreboard so far:** 1 server, 3 clients (raw loop, LangGraph, Claude Desktop), no client code changed per new tool.
